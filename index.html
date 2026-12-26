@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="팀근무표">
+<link rel="apple-touch-icon" href="./icon-180.png"><title>팀 근무표</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0d12;color:#f4f5f8;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans CJK KR",system-ui,sans-serif;padding:env(safe-area-inset-top) 10px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:auto}
+button,input{font:inherit;color:inherit;background:#1d212c;border:0;border-radius:12px;padding:10px 12px}
+header,.row{display:flex;gap:6px;align-items:center;margin:10px 0;flex-wrap:wrap}
+header{margin:14px 2px}h1{flex:1;text-align:center;font-size:24px;margin:0;letter-spacing:-.5px}
+header button{width:40px;height:40px;padding:0;font-size:20px}
+.card{background:#141720;border-radius:20px;padding:12px 4px;margin:0 -4px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:3px;row-gap:6px;text-align:center}
+#week{font-size:12px;color:#8b91a1;margin-bottom:8px}
+.day{border-radius:10px;padding:4px 1px;cursor:pointer;border:1.5px solid transparent}
+.day b{display:block;font-size:13px}.day small{display:block;height:12px;font-size:8px;color:#ff7b7b;white-space:nowrap;overflow:hidden}
+.day span{display:block;overflow:hidden;white-space:nowrap;letter-spacing:-.4px;font-size:10px;font-weight:700;border-radius:6px;margin-top:3px;height:22px;line-height:22px;background:#1b1e28}
+.red{color:#ff7b7b}.blue{color:#7fa8ff}
+.today b{color:#8f90ff}.sel{border-color:#6d6eff;background:#1c1f30}
+.day span.주간,.badge.주간,button.주간{background:#ffcf4a;color:#3b2a00}
+.day span.야간,.badge.야간,button.야간{background:#6c63ff;color:#fff}
+.day span.휴무,.badge.휴무,button.휴무{background:#333846;color:#c5cbd8}
+.day span.연차,.badge.연차,button.연차{background:#2fbf85;color:#032b1b}
+.day span.전일,.badge.전일,button.전일{background:#ff8a5b;color:#3a1200}
+#order{font-size:12px;color:#8b91a1;margin:0 4px 8px}
+#detail{margin-top:10px;padding:14px 16px}
+#detail h2{font-size:15px;margin:0 0 6px}
+.line{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #242835}
+.badge{border-radius:99px;padding:4px 14px;font-size:13px;font-weight:700;background:#1d212c}
+.on{outline:2px solid #fff;outline-offset:1px}
+#admin{margin:auto;background:none;color:#8b91a1;font-size:13px}
+#note{font-size:12px;color:#8b91a1;margin:0 4px 8px}#note:empty{display:none}
+[hidden]{display:none!important}
+.field{flex:1;min-width:0;font-size:12px;color:#8b91a1}.field input{display:block;width:100%;margin-top:4px;color:#f4f5f8;font-size:15px}
+</style></head><body><main>
+<section id="home" hidden>
+  <h1 style="margin:28px 0 8px">교대 근무표</h1>
+  <p style="text-align:center;color:#8b91a1;font-size:14px">팀을 만들고 링크를 보내면 팀원이 볼 수 있어요.<br>받은 링크가 있으면 그 링크를 열어주세요.</p>
+  <div class="row" id="myTeams"></div>
+  <div class="row"><input id="teamName" maxlength="20" placeholder="팀 이름 (예: 1호차)" style="flex:1;min-width:0"><button id="create" style="background:#6c63ff">새 팀 만들기</button></div>
+</section>
+<section id="team" hidden>
+<div class="row" style="justify-content:space-between;margin-top:14px"><span id="teamTitle" style="color:#8b91a1"></span></div>
+<header><button id="prev">‹</button><h1 id="title"></h1><button id="next">›</button></header>
+<p id="note"></p>
+<div class="card"><div class="grid" id="week"></div><div class="grid" id="cal"></div></div>
+<div class="row" style="justify-content:center"><button id="share" style="width:100%;background:#6c63ff;font-weight:700;padding:14px">팀 링크 복사</button></div>
+<input id="link" readonly hidden style="width:100%">
+<p style="text-align:center;margin:4px 0"><a id="myLink" href="?" style="color:#8b91a1;font-size:13px" hidden>내 팀 · 새 팀</a></p>
+</section>
+<p id="msg" role="status" style="text-align:center;font-size:13px;color:#ffcf4a"></p>
+<div class="row" id="loginBox" hidden><input id="email" type="email" placeholder="관리자 이메일" style="width:100%"><input id="pw" type="password" placeholder="비밀번호 (6자 이상)" style="width:100%"><button id="signin" style="width:100%;background:#6c63ff">로그인</button><button id="signup" style="width:100%">처음이에요 · 가입하기</button></div>
+<div class="row"><button id="admin">로그인</button></div>
+<section id="edit" hidden>
+  <div class="row" id="people"></div>
+  <div class="row" id="works"></div>
+  <p id="hint" style="font-size:13px">사람과 근무를 고른 뒤 날짜를 누르세요.</p>
+  <div class="row"><label class="field">시작일<input type="date" id="start"></label><label class="field">종료일<input type="date" id="end"></label></div>
+  <div class="row"><label class="field">패턴<input id="pattern" value="주주야야휴휴"></label></div>
+  <p style="font-size:12px;color:#8b91a1">주=주간, 야=야간, 휴=휴무, 연=연차, 전=전일</p>
+  <div class="row"><button id="apply" style="flex:1;background:#6c63ff;font-weight:700">선택한 사람에게 패턴 적용</button></div>
+  <div class="row"><input id="newName" maxlength="10" placeholder="선택한 사람의 새 이름" style="flex:1;min-width:0"><button id="rename">이름 바꾸기</button></div>
+</section>
+</main>
+<script src="./config.js"></script>
+<script type="module">
+const firebaseConfig = window.firebaseConfig || {};
+const teamId = new URLSearchParams(location.search).get("team");
+const HOLIDAYS = {
+    "2026-01-01": "신정",
+    "2026-02-16": "설날 연휴",
+    "2026-02-17": "설날",
+    "2026-02-18": "설날 연휴",
+    "2026-03-01": "삼일절",
+    "2026-03-02": "대체공휴일",
+    "2026-05-05": "어린이날",
+    "2026-05-24": "부처님오신날",
+    "2026-05-25": "대체공휴일",
+    "2026-06-03": "지방선거일",
+    "2026-06-06": "현충일",
+    "2026-08-15": "광복절",
+    "2026-08-17": "대체공휴일",
+    "2026-09-24": "추석 연휴",
+    "2026-09-25": "추석",
+    "2026-09-26": "추석 연휴",
+    "2026-09-28": "대체공휴일",
+    "2026-10-03": "개천절",
+    "2026-10-05": "대체공휴일",
+    "2026-10-09": "한글날",
+    "2026-12-25": "성탄절",
+    "2026-05-01": "노동절",
+    "2026-07-17": "제헌절",
+    "2026-11-16": "창립기념일",
+
+    "2027-01-01": "신정",
+    "2027-02-06": "설날 연휴",
+    "2027-02-07": "설날",
+    "2027-02-08": "설날 연휴",
+    "2027-02-09": "대체공휴일",
+    "2027-03-01": "삼일절",
+    "2027-05-01": "노동절",
+    "2027-05-03": "대체공휴일",
+    "2027-05-05": "어린이날",
+    "2027-05-13": "부처님오신날",
+    "2027-06-06": "현충일",
+    "2027-07-17": "제헌절",
+    "2027-07-19": "대체공휴일",
+    "2027-08-15": "광복절",
+    "2027-08-16": "대체공휴일",
+    "2027-09-14": "추석 연휴",
+    "2027-09-15": "추석",
+    "2027-09-16": "추석 연휴",
+    "2027-10-03": "개천절",
+    "2027-10-04": "대체공휴일",
+    "2027-10-09": "한글날",
+    "2027-10-11": "대체공휴일",
+    "2027-11-15": "창립기념일",
+    "2027-12-25": "성탄절",
+    "2027-12-27": "대체공휴일"
+};
+const WORKS = ["주간","야간","휴무","연차","전일","지움"];
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+let view = new Date(); view.setDate(1);
+let names = ["근무자1","근무자2","근무자3"], months = {}, person = 0, work = "주간", isAdmin = false;
+const say = text => { $("msg").textContent = text; };
+let armed = "", team = null, user = null, store, selected = new Date().getDate();
+
+const monthKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+
+async function firebaseStore() {
+  const base = "https://www.gstatic.com/firebasejs/10.14.1/firebase-";
+  const [{initializeApp}, fs, au] = await Promise.all(["app","firestore","auth"].map(n => import(base+n+".js")));
+  const app = initializeApp(firebaseConfig), db = fs.getFirestore(app), auth = au.getAuth(app);
+  const fail = () => say("불러오기 실패: 인터넷 연결과 Firebase 설정을 확인하세요.");
+  let stop;
+  au.onAuthStateChanged(auth, async u => {
+    user = u?.uid || null;
+    if (u) $("loginBox").hidden = true;
+    render();
+    if (!teamId) {
+      try {
+        const found = u ? await fs.getDocs(fs.query(fs.collection(db,"teams"), fs.where("owner","==",u.uid))) : null;
+        showTeams(found ? found.docs.map(d => [d.id, d.data().title]) : []);
+      } catch { fail(); }
+    }
+  });
+  if (teamId) fs.onSnapshot(fs.doc(db,"teams",teamId), s => {
+    team = s.exists() ? s.data() : null;
+    if (!team) say("없는 팀이에요. 링크를 확인해 주세요.");
+    else names = team.names;
+    render();
+  }, fail);
+  return {
+    watch(key) { stop?.(); stop = fs.onSnapshot(fs.doc(db,"teams",teamId,"months",key), s => { months[key] = s.data() || {}; render(); }, fail); },
+    async set(key, p, day, value) {
+      await fs.setDoc(fs.doc(db,"teams",teamId,"months",key), {["p"+p]: {[day]: value ?? fs.deleteField()}}, {merge:true});
+    },
+    async setNames(list) { await fs.updateDoc(fs.doc(db,"teams",teamId), {names: list}); },
+    async create(title) {
+      const ref = fs.doc(fs.collection(db,"teams"));
+      await fs.setDoc(ref, {owner: auth.currentUser.uid, title, names});
+      return ref.id;
+    },
+    async login() {
+      if (auth.currentUser) return au.signOut(auth);
+      $("loginBox").hidden = !$("loginBox").hidden;
+    },
+    async signin(email, pw) { await au.signInWithEmailAndPassword(auth, email, pw); $("pw").value = ""; },
+    async signup(email, pw) { await au.createUserWithEmailAndPassword(auth, email, pw); $("pw").value = ""; }
+  };
+}
+
+function localStore() {
+  const all = JSON.parse(localStorage.getItem("shiftTeams") || "{}");
+  const save = () => localStorage.setItem("shiftTeams", JSON.stringify(all));
+  team = all[teamId] || null;
+  if (team) { names = team.names; months = team.months; }
+  user = "me";
+  say(teamId && !team ? "없는 팀이에요." : "미리보기 모드: 아직 공유되지 않고 이 기기에만 저장돼요.");
+  showTeams(Object.entries(all).map(([id, t]) => [id, t.title]));
+  return {
+    watch() {},
+    async set(key, p, day, value) {
+      const days = ((months[key] ||= {})["p"+p] ||= {});
+      value ? days[day] = value : delete days[day]; save(); render();
+    },
+    async setNames(list) { names = team.names = list; save(); render(); },
+    async create(title) {
+      const id = "t" + Math.random().toString(36).slice(2,10);
+      all[id] = {owner: "me", title, names, months: {}}; save(); return id;
+    },
+    async login() {}, async signin() {}, async signup() {}
+  };
+}
+
+function showTeams(list) {
+  $("myTeams").replaceChildren(...list.map(([id, title]) => {
+    const a = el("a", `${title} 열기`); a.href = "?team=" + id;
+    a.style.cssText = "display:block;width:100%;padding:14px;border-radius:12px;background:#1d212c;color:#f4f5f8;text-decoration:none";
+    return a;
+  }));
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
+}
+
+function render() {
+  isAdmin = !!team && team.owner === user;
+  $("home").hidden = !!teamId;
+  $("myLink").hidden = !isAdmin;
+  $("team").hidden = !team || !teamId;
+  $("admin").textContent = user ? "로그아웃" : teamId ? "관리자 로그인" : "로그인";
+  $("admin").hidden = !firebaseConfig.apiKey;
+  $("teamTitle").textContent = team ? team.title + (isAdmin ? " · 관리자" : " · 보기 전용") : "";
+  const y = view.getFullYear(), m = view.getMonth(), data = months[monthKey(view)] || {};
+  $("title").textContent = `${y}년 ${m+1}월`;
+  $("cal").replaceChildren();
+  for (let i = 0; i < new Date(y,m,1).getDay(); i++) $("cal").append(el("i",""));
+  const last = new Date(y,m+1,0).getDate(), now = new Date();
+  for (let d = 1; d <= last; d++) {
+    const date = new Date(y,m,d), hol = HOLIDAYS[`${monthKey(view)}-${pad(d)}`] || "";
+    const cell = el("div","","day" + (date.toDateString() === now.toDateString() ? " today" : "") + (d === selected ? " sel" : ""));
+    cell.append(el("b", d, hol || date.getDay() === 0 ? "red" : date.getDay() === 6 ? "blue" : ""), el("small", hol));
+    names.forEach((name, p) => {
+      const w = data["p"+p]?.[d];
+      cell.append(el("span", w ? `${name.slice(0,3)} ${w[0]}` : "", w || ""));
+    });
+    cell.onclick = () => {
+      selected = d; render();
+      if (isAdmin) run(store.set(monthKey(view), person, d, work === "지움" ? null : work));
+    };
+    $("cal").append(cell);
+  }
+  $("edit").hidden = !isAdmin;
+  $("people").replaceChildren(...names.map((n,i) => {
+    const b = el("button", n, i === person ? "on" : ""); b.onclick = () => { person = i; render(); }; return b;
+  }));
+  $("works").replaceChildren(...WORKS.map(w => {
+    const b = el("button", w, w + (w === work ? " on" : "")); b.onclick = () => { work = w; render(); }; return b;
+  }));
+}
+
+const run = promise => promise.catch(() => { $("msg").textContent = "저장 또는 로그인에 실패했어요. 계정과 권한을 확인하세요."; });
+const move = n => { view.setMonth(view.getMonth()+n); selected = 1; store.watch(monthKey(view)); render(); };
+$("prev").onclick = () => move(-1);
+$("next").onclick = () => move(1);
+$("admin").onclick = () => run(store.login());
+$("signin").onclick = () => run(store.signin($("email").value.trim(), $("pw").value));
+$("signup").onclick = () => run(store.signup($("email").value.trim(), $("pw").value));
+$("create").onclick = () => {
+  const title = $("teamName").value.trim();
+  if (!title) return say("팀 이름을 입력해 주세요.");
+  if (!user) { $("loginBox").hidden = false; return say("먼저 로그인하거나 가입해 주세요."); }
+  run(store.create(title).then(id => { location.href = "?team=" + id; }));
+};
+$("share").onclick = () => {
+  $("link").value = location.href; $("link").hidden = false; $("link").select();
+  const done = ok => {
+    $("link").hidden = ok; $("share").textContent = ok ? "복사 완료 ✓" : "아래 주소를 복사하세요";
+    setTimeout(() => { $("share").textContent = "팀 링크 복사"; }, 2000);
+  };
+  navigator.clipboard ? navigator.clipboard.writeText(location.href).then(() => done(true), () => done(false)) : done(false);
+};
+$("rename").onclick = () => {
+  const name = $("newName").value.trim();
+  if (!name) return say("새 이름을 입력해 주세요.");
+  run(store.setNames(names.map((n,i) => i === person ? name : n)).then(() => { $("newName").value = ""; say("이름을 바꿨어요."); }));
+};
+$("apply").onclick = () => {
+  const start = $("start").value, end = $("end").value;
+  // "주주야야휴휴"와 "주간,주간,야간…" 모두 허용
+  const text = $("pattern").value.replace(/주간|야간|휴무|연차|전일/g, w => w[0]).replace(/[\s,]/g, "");
+  const list = [...text].map(c => WORKS.slice(0,5).find(w => w[0] === c));
+  if (!start || !end || start > end) return say("시작일과 종료일을 확인하세요.");
+  if (!list.length || list.includes(undefined)) return say("패턴은 주, 야, 휴, 연, 전으로 입력하세요.");
+  const d = new Date(start+"T00:00"), last = new Date(end+"T00:00");
+  if ((last - d) / 86400000 > 366) return say("기간은 1년 이내로 정해주세요.");
+  // 팝업 대신 한 번 더 눌러 확인
+  const sign = `${person}/${start}/${end}/${text}`;
+  if (armed !== sign) { armed = sign; return say(`${names[person]}의 ${start} ~ ${end} 근무를 덮어써요. 한 번 더 누르면 적용돼요.`); }
+  armed = ""; say("패턴을 적용했어요.");
+  const jobs = [];
+  for (let i = 0; d <= last; i++, d.setDate(d.getDate()+1)) jobs.push(store.set(monthKey(d), person, d.getDate(), list[i % list.length]));
+  run(Promise.all(jobs));
+};
+["일","월","화","수","목","금","토"].forEach((w,i) => $("week").append(el("div", w, i === 0 ? "red" : i === 6 ? "blue" : "")));
+
+try { store = firebaseConfig.apiKey ? await firebaseStore() : localStore(); if (teamId) store.watch(monthKey(view)); render(); }
+catch { $("note").textContent = "연결에 실패했어요. 인터넷 연결을 확인하고 다시 열어주세요."; }
+</script></body></html>
