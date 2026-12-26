@@ -54,7 +54,7 @@ header button{width:40px;height:40px;padding:0;font-size:20px}
 <p style="text-align:center;margin:4px 0"><a id="myLink" href="?" style="color:#8b91a1;font-size:13px" hidden>내 팀 · 새 팀</a></p>
 </section>
 <p id="msg" role="status" style="text-align:center;font-size:13px;color:#ffcf4a"></p>
-<div class="row" id="loginBox" hidden><input id="email" type="email" placeholder="관리자 이메일" style="width:100%"><input id="pw" type="password" placeholder="비밀번호 (6자 이상)" style="width:100%"><button id="signin" style="width:100%;background:#6c63ff">로그인</button><button id="signup" style="width:100%">처음이에요 · 가입하기</button></div>
+<div class="row" id="loginBox" hidden><input id="email" type="text" placeholder="아이디 (영문·숫자 3~20자)" autocapitalize="none" autocomplete="username" spellcheck="false" style="width:100%"><input id="pw" type="password" placeholder="비밀번호 (6자 이상)" style="width:100%"><button id="signin" style="width:100%;background:#6c63ff">로그인</button><button id="signup" style="width:100%">처음이에요 · 가입하기</button></div>
 <div class="row"><button id="admin">로그인</button></div>
 <section id="edit" hidden>
   <div class="row" id="people"></div>
@@ -256,8 +256,15 @@ const move = n => { view.setMonth(view.getMonth()+n); selected = 1; store.watch(
 $("prev").onclick = () => move(-1);
 $("next").onclick = () => move(1);
 $("admin").onclick = () => run(store.login());
-$("signin").onclick = () => run(store.signin($("email").value.trim(), $("pw").value));
-$("signup").onclick = () => run(store.signup($("email").value.trim(), $("pw").value));
+// Firebase는 이메일 형식만 받으므로 아이디 뒤에 가짜 주소를 붙임 (이메일을 그대로 넣어도 로그인됨)
+function account() {
+  const id = $("email").value.trim().toLowerCase();
+  if (!id.includes("@") && !/^[a-z0-9_]{3,20}$/.test(id)) return say("아이디는 영문, 숫자, _ 3~20자로 입력하세요.");
+  if ($("pw").value.length < 6) return say("비밀번호는 6자 이상이어야 해요.");
+  return id.includes("@") ? id : `${id}@teamshift.example.com`;
+}
+$("signin").onclick = () => { const id = account(); if (id) run(store.signin(id, $("pw").value)); };
+$("signup").onclick = () => { const id = account(); if (id) run(store.signup(id, $("pw").value)); };
 $("create").onclick = () => {
   const title = $("teamName").value.trim();
   if (!title) return say("팀 이름을 입력해 주세요.");
