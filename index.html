@@ -251,7 +251,16 @@ function render() {
   }));
 }
 
-const run = promise => promise.catch(() => { $("msg").textContent = "저장 또는 로그인에 실패했어요. 계정과 권한을 확인하세요."; });
+const ERRORS = {
+  "auth/email-already-in-use": "이미 있는 아이디예요. 로그인을 누르거나 다른 아이디를 쓰세요.",
+  "auth/invalid-credential": "아이디 또는 비밀번호가 맞지 않아요.",
+  "auth/operation-not-allowed": "Firebase에서 이메일/비밀번호 로그인이 꺼져 있어요.",
+  "auth/admin-restricted-operation": "Firebase에서 신규 가입이 막혀 있어요.",
+  "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "config.js의 apiKey가 잘못됐어요.",
+  "auth/configuration-not-found": "Firebase Authentication 설정이 안 되어 있어요.",
+  "permission-denied": "Firestore 규칙이 막고 있어요. 새 규칙을 게시했는지 확인하세요."
+};
+const run = promise => promise.catch(e => say(`${ERRORS[e.code] || "실패했어요."} (${e.code || e.message})`));
 const move = n => { view.setMonth(view.getMonth()+n); selected = 1; store.watch(monthKey(view)); render(); };
 $("prev").onclick = () => move(-1);
 $("next").onclick = () => move(1);
