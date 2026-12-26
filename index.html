@@ -2,7 +2,9 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="팀근무표">
-<link rel="apple-touch-icon" href="./icon-180.png"><title>팀 근무표</title>
+<link rel="apple-touch-icon" href="./icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><!-- 아이폰은 manifest를 쓰면 팀 주소를 잃어서 안드로이드에만 연결 -->
+<script>if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) { const l = document.createElement("link"); l.rel = "manifest"; l.href = "./manifest.json"; document.head.append(l); }</script><meta name="theme-color" content="#0b0d12">
+<title>팀 근무표</title>
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -68,7 +70,11 @@ header button{width:40px;height:40px;padding:0;font-size:20px}
 <script src="./config.js"></script>
 <script type="module">
 const firebaseConfig = window.firebaseConfig || {};
-const teamId = new URLSearchParams(location.search).get("team");
+const params = new URLSearchParams(location.search);
+const teamId = params.get("team");
+// 설치한 앱으로 열면 마지막에 본 팀으로 이동
+if (teamId) localStorage.setItem("lastTeam", teamId);
+else if (params.has("app") && localStorage.getItem("lastTeam")) location.replace("?team=" + encodeURIComponent(localStorage.getItem("lastTeam")));
 const HOLIDAYS = {
     "2026-01-01": "신정",
     "2026-02-16": "설날 연휴",
