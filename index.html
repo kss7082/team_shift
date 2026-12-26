@@ -37,6 +37,14 @@ header button{width:40px;height:40px;padding:0;font-size:20px}
 #note{font-size:12px;color:#8b91a1;margin:0 4px 8px}#note:empty{display:none}
 [hidden]{display:none!important}
 .field{flex:1;min-width:0;font-size:12px;color:#8b91a1}.field input{display:block;width:100%;margin-top:4px;color:#f4f5f8;font-size:15px}
+.panel{padding:12px;margin-top:10px}.panel .row{margin:0 0 8px}
+#people,#works{display:grid;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#works{grid-template-columns:repeat(6,minmax(0,1fr))}
+#people button,#works button{padding:9px 0;font-size:13px;min-width:0;white-space:nowrap;overflow:hidden}
+#people button.on{background:#f4f5f8;color:#0b0d12;font-weight:700;outline:0}
+#works button{opacity:.45}#works button.on{opacity:1;outline:2px solid #fff;outline-offset:-2px;font-weight:700}
+#hint{font-size:12px;color:#8b91a1;text-align:center;margin:2px 0 10px}
+details{border-top:1px solid #272b38}summary{padding:12px 2px;font-size:14px;cursor:pointer}
 </style></head><body><main>
 <section id="home" hidden>
   <h1 style="margin:28px 0 8px">교대 근무표</h1>
@@ -56,15 +64,18 @@ header button{width:40px;height:40px;padding:0;font-size:20px}
 <p id="msg" role="status" style="text-align:center;font-size:13px;color:#ffcf4a"></p>
 <div class="row" id="loginBox" hidden><input id="email" type="text" placeholder="아이디 (영문·숫자 3~20자)" autocapitalize="none" autocomplete="username" spellcheck="false" style="width:100%"><input id="pw" type="password" placeholder="비밀번호 (6자 이상)" style="width:100%"><button id="signin" style="width:100%;background:#6c63ff">로그인</button><button id="signup" style="width:100%">처음이에요 · 가입하기</button></div>
 <div class="row"><button id="admin">로그인</button></div>
-<section id="edit" hidden>
+<section id="edit" class="card panel" hidden>
   <div class="row" id="people"></div>
   <div class="row" id="works"></div>
-  <p id="hint" style="font-size:13px">사람과 근무를 고른 뒤 날짜를 누르세요.</p>
+  <p id="hint">사람 · 근무를 고르고 날짜를 누르세요</p>
+  <details><summary>패턴으로 한 번에 입력</summary>
   <div class="row"><label class="field">시작일<input type="date" id="start"></label><label class="field">종료일<input type="date" id="end"></label></div>
-  <div class="row"><label class="field">패턴<input id="pattern" value="주주야야휴휴"></label></div>
-  <p style="font-size:12px;color:#8b91a1">주=주간, 야=야간, 휴=휴무, 연=연차, 전=전일</p>
-  <div class="row"><button id="apply" style="flex:1;background:#6c63ff;font-weight:700">선택한 사람에게 패턴 적용</button></div>
-  <div class="row"><input id="newName" maxlength="10" placeholder="선택한 사람의 새 이름" style="flex:1;min-width:0"><button id="rename">이름 바꾸기</button></div>
+  <div class="row"><label class="field">패턴<input id="pattern" value="주주야야휴휴" placeholder="주·야·휴·연·전"></label></div>
+  <div class="row"><button id="apply" style="flex:1;background:#6c63ff;font-weight:700">패턴 적용</button></div>
+  </details>
+  <details><summary>이름 바꾸기</summary>
+  <div class="row"><input id="newName" maxlength="10" placeholder="선택한 사람의 새 이름" style="flex:1;min-width:0"><button id="rename">저장</button></div>
+  </details>
 </section>
 </main>
 <script src="./config.js"></script>
